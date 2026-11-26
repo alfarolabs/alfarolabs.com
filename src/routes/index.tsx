@@ -33,13 +33,7 @@ function Home() {
         {rows.map((row) => (
           <Section key={row.to} heading={<Link to={row.to}>{row.name.toText()}</Link>}>
             <p>{row.body.toText()}</p>
-            {"shots" in row ? (
-              <div className="shots">
-                {row.shots.map((shot) => (
-                  <Shot key={shot.light} shot={shot} />
-                ))}
-              </div>
-            ) : null}
+            {"shot" in row ? <Shot shot={row.shot} /> : null}
             {"photo" in row ? (
               <img className="product-hero" src={row.photo.src} alt={row.photo.alt.toText()} width={row.photo.width} height={row.photo.height} loading="lazy" />
             ) : null}

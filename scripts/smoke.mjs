@@ -23,7 +23,7 @@ const retiredBrandPaths = [
   "/brand/alfaro-labs-icon-white.svg",
 ];
 
-// Stock card icons, retired for plain type and Carlos's own images.
+// Stock card icons, retired for plain type and Carlos's own images, and retired product art.
 const retiredArtPaths = [
   "/art/offer-plan.svg",
   "/art/offer-workflow.svg",
@@ -31,11 +31,14 @@ const retiredArtPaths = [
   "/art/pillar-sound.svg",
   "/art/pillar-software.svg",
   "/art/pillar-console.svg",
+  // Screenshots of Gearmind, which Carlos no longer works on.
+  "/art/gearmind-project-light.webp",
+  "/art/gearmind-project-dark.webp",
 ];
 
 const productLinks = {
   "/services": ["mailto:carlos@alfarolabs.com"],
-  "/software": ["https://patchlist.app/", "https://gearmind.app/"],
+  "/software": ["https://patchlist.app/"],
   "/hardware": ["https://violetaudio.com/dmix-128", "mailto:carlos@alfarolabs.com"],
   "/show": ["https://www.youtube.com/@alfarolabs"],
 };
@@ -105,6 +108,7 @@ for (const [file, route] of Object.entries(pageFiles)) {
   // Violet Audio appears on Home's Hardware row and /hardware only.
   if (route !== "/" && route !== "/hardware" && /violet|dmix/i.test(html)) fail("Violet Audio outside Home and Hardware");
   if (route === "/" && !text.includes("I'm an official Violet Audio Gold Dealer.")) fail("Home Hardware row must name Violet Audio");
+  if (/\b(?:gearmind|verbo)\b/i.test(html)) fail("Gearmind or Verbo, which Carlos no longer works on");
   if (/saas/i.test(text)) fail('"SaaS" copy');
   if (/contact carlos/i.test(text)) fail('"Contact Carlos" copy');
   if (/(?:^|\s)(?:i|ii|iii|iv|I|II|III|IV)\.(?=\s)|(?:^|\s)(?:ii|iii|iv|II|III|IV)(?=\s)/.test(text)) fail("roman numeral");
@@ -112,7 +116,7 @@ for (const [file, route] of Object.entries(pageFiles)) {
     const words = decode(heading.replace(/<[^>]*>/g, "")).trim();
     if (words.endsWith(".")) fail(`headline ends with a period: "${words}"`);
   }
-  if (retiredArtPaths.some((path) => html.includes(path))) fail("retired stock icon");
+  if (retiredArtPaths.some((path) => html.includes(path))) fail("retired art");
   const bodyText = readableText(html.replace(/<head>[\s\S]*?<\/head>/, ""));
   for (const line of owned.filter((l) => l.length > 30)) {
     if (bodyText.split(line).length > 2) fail(`repeated line "${line}"`);
@@ -128,11 +132,6 @@ for (const [file, route] of Object.entries(pageFiles)) {
   if (route === "/software") {
     for (const line of [
       "The production OS for live sound. Patch the show once, export the network preset, and send your crew a link. They don't need an account.",
-      "Gearmind",
-      "Crew scheduling and communication for live production. Schedulers build and staff shows, and crew confirm their calls from their phones.",
-      "Verbo",
-      "In development",
-      "Live sermon translation in many languages, heard through earphones with captions on phones.",
       "I build and run my software and day-to-day work with AI agents.",
     ]) {
       if (!text.includes(line)) fail(`missing product copy "${line}"`);
@@ -141,7 +140,6 @@ for (const [file, route] of Object.entries(pageFiles)) {
   if (route === "/" && !html.includes('src="/art/violet-dmix-128.webp"')) fail("missing hardware photo on Home");
   if (route === "/" || route === "/software") {
     if (!/srcset="\/art\/patchlist-project-home-dark\.webp" media="\(prefers-color-scheme: dark\)"/i.test(html) || !html.includes('src="/art/patchlist-project-home-light.webp"')) fail("missing light and dark Patchlist screenshots");
-    if (!/srcset="\/art\/gearmind-project-dark\.webp" media="\(prefers-color-scheme: dark\)"/i.test(html) || !html.includes('src="/art/gearmind-project-light.webp"')) fail("missing light and dark Gearmind screenshots");
   }
   if (route === "/show") {
     const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0] ?? "";

@@ -14,13 +14,6 @@ const patchlistShot = {
   height: 1000,
 } as const;
 
-const gearmindShot = {
-  light: "/art/gearmind-project-light.webp",
-  dark: "/art/gearmind-project-dark.webp",
-  width: 1600,
-  height: 1000,
-} as const;
-
 export function iconLinks() {
   return [
     { rel: "icon", sizes: "32x32", type: "image/png", href: "/brand/favicon-32.png" },
@@ -88,7 +81,7 @@ const lines = mintAll({
   homeTitle: "I mix live shows and build the software I wish I had",
   homeLede: "I'm Carlos Alfaro. Alfaro Labs is where my work in technology meets live production.",
   homeServices: "Consulting and hands-on work as a live sound technician.",
-  homeSoftware: "I build Patchlist, Gearmind, and Verbo for the crews behind live production.",
+  homeSoftware: "I build Patchlist for the crews behind live production.",
   homeHardware: "I'm an official Violet Audio Gold Dealer.",
   servicesMetaTitle: "Services | Alfaro Labs",
   servicesTitle: "Live sound consulting and tech work",
@@ -102,13 +95,6 @@ const lines = mintAll({
   patchlistBody: "The production OS for live sound. Patch the show once, export the network preset, and send your crew a link. They don't need an account.",
   patchlistShotAlt: "Patchlist project home for a show, with the patch, comms plan, cable counts, and inventory",
   patchlistLink: "patchlist.app",
-  gearmindName: "Gearmind",
-  gearmindBody: "Crew scheduling and communication for live production. Schedulers build and staff shows, and crew confirm their calls from their phones.",
-  gearmindShotAlt: "Gearmind project for a three-day festival, with crew calls by position and who has confirmed, is pending, or declined",
-  gearmindLink: "gearmind.app",
-  verboName: "Verbo",
-  verboStatus: "In development",
-  verboBody: "Live sermon translation in many languages, heard through earphones with captions on phones.",
   workHeading: "How I work",
   workAgents: "I build and run my software and day-to-day work with AI agents.",
   hardwareMetaTitle: "Hardware | Alfaro Labs",
@@ -141,7 +127,6 @@ for (const line of owned) {
 const mail = ExternalHref.mint(`mailto:${lines.email.toText()}`);
 const instagram = ExternalHref.mint("https://instagram.com/alfarolabs");
 const patchlist = ExternalHref.mint("https://patchlist.app/");
-const gearmind = ExternalHref.mint("https://gearmind.app/");
 const violet = ExternalHref.mint("https://violetaudio.com/dmix-128");
 const youtube = ExternalHref.mint("https://www.youtube.com/@alfarolabs");
 
@@ -158,15 +143,10 @@ export function instagramHref(): string {
 type Photo = { src: `/photos/${string}`; alt: Line; width: number; height: number };
 const photos: { headshot: Photo | null; field: readonly Photo[] } = { headshot: null, field: [] };
 
-const shots = [
-  { ...patchlistShot, alt: lines.patchlistShotAlt },
-  { ...gearmindShot, alt: lines.gearmindShotAlt },
-] as const;
+const shot = { ...patchlistShot, alt: lines.patchlistShotAlt } as const;
 
 const products = [
-  { name: lines.patchlistName, body: lines.patchlistBody, shot: shots[0], link: { href: patchlist, label: lines.patchlistLink } },
-  { name: lines.gearmindName, body: lines.gearmindBody, shot: shots[1], link: { href: gearmind, label: lines.gearmindLink } },
-  { name: lines.verboName, body: lines.verboBody, status: lines.verboStatus },
+  { name: lines.patchlistName, body: lines.patchlistBody, shot, link: { href: patchlist, label: lines.patchlistLink } },
 ] as const;
 
 // Product photos from violetaudio.com, used as Carlos is a Violet Audio Gold Dealer.
@@ -202,7 +182,7 @@ export const published = {
     hero: { title: lines.homeTitle, lede: lines.homeLede },
     rows: [
       { name: lines.navServices, body: lines.homeServices, to: "/services" as const },
-      { name: lines.navSoftware, body: lines.homeSoftware, to: "/software" as const, shots },
+      { name: lines.navSoftware, body: lines.homeSoftware, to: "/software" as const, shot },
       { name: lines.navHardware, body: lines.homeHardware, to: "/hardware" as const, photo: violetHero },
     ] as const,
   },
@@ -243,7 +223,7 @@ export function requiredLines(): {
     pages: {
       "/": [lines.homeTitle.toText(), lines.homeLede.toText(), lines.homeServices.toText(), lines.homeSoftware.toText(), lines.homeHardware.toText(), lines.cta.toText()],
       "/services": [lines.servicesTitle.toText(), lines.servicesLede.toText(), lines.careerBody.toText(), lines.cta.toText()],
-      "/software": [lines.softwareTitle.toText(), lines.patchlistBody.toText(), lines.gearmindName.toText(), lines.gearmindBody.toText(), lines.gearmindLink.toText(), lines.verboName.toText(), lines.verboStatus.toText(), lines.verboBody.toText(), lines.workAgents.toText(), lines.cta.toText()],
+      "/software": [lines.softwareTitle.toText(), lines.patchlistBody.toText(), lines.workAgents.toText(), lines.cta.toText()],
       "/hardware": [lines.navHardware.toText(), lines.hardwareLede.toText(), lines.violetName.toText(), lines.violetBody.toText(), lines.violetLink.toText(), lines.violetContact.toText(), lines.violetIo44Name.toText(), lines.violetDx16bName.toText(), lines.violetDx08bName.toText(), lines.violetAdp61Name.toText(), lines.cta.toText()],
       "/show": [lines.navShow.toText(), lines.showBody.toText(), lines.showLink.toText()],
     },

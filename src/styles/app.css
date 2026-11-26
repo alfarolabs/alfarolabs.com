@@ -316,21 +316,10 @@ a {
   column-gap: 2rem;
 }
 
-.status {
-  font-family: var(--mono);
-  font-size: 0.85rem;
-}
-
 .shot {
   width: 100%;
   border: 1px solid var(--line-strong);
   border-radius: 6px;
-}
-
-.shots {
-  display: grid;
-  gap: 1rem;
-  width: 100%;
 }
 
 /* Dealer product photos. The hero is a transparent cutout, so it has no frame. */
@@ -467,7 +456,6 @@ a {
     padding-block: 3rem;
   }
 
-  .shots,
   .lineup,
   .field-photos {
     grid-template-columns: repeat(2, minmax(0, 1fr));
