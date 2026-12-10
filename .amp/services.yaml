@@ -7,11 +7,11 @@ services:
       title: Alfaro Labs development
       description: Public site with live reload. No application sign-in required.
     portals:
-      - url: /manifesto
-        title: Manifesto
-      - url: /agents
-        title: Agents
-      - url: /about
-        title: About Carlos
-      - url: /contact
-        title: Contact
+      - url: /services
+        title: Services
+      - url: /software
+        title: Software
+      - url: /hardware
+        title: Hardware
+      - url: /show
+        title: Show

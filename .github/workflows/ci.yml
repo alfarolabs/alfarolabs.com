@@ -32,6 +32,8 @@ jobs:
       - run: echo "GATE_START=$(date +%s)" >> "$GITHUB_ENV"
       - id: typecheck
         run: npm run typecheck
+      - id: lint_contracts
+        run: npm run lint:contracts
       - if: success()
         run: |
           {

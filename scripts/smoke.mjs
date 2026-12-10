@@ -121,6 +121,15 @@ for (const [file, route] of Object.entries(pageFiles)) {
     const words = decode(heading.replace(/<[^>]*>/g, "")).trim();
     if (words.endsWith(".")) fail(`headline ends with a period: "${words}"`);
   }
+  const headingLevels = [...html.matchAll(/<h([1-6])\b/gi)].map((m) => Number(m[1]));
+  if (headingLevels.filter((l) => l === 1).length !== 1) fail(`expected exactly one <h1>, got ${headingLevels.filter((l) => l === 1).length}`);
+  for (let i = 1; i < headingLevels.length; i++) {
+    if (headingLevels[i] > headingLevels[i - 1] + 1) {
+      fail(`skipped heading level h${headingLevels[i - 1]} -> h${headingLevels[i]}`);
+    }
+  }
+  if (!html.includes('<main id="main"')) fail('missing `<main id="main">`');
+  if (!html.includes('href="#main"')) fail('missing skip link `href="#main"`');
   if (retiredArtPaths.some((path) => html.includes(path))) fail("retired art");
   const bodyText = readableText(html.replace(/<head>[\s\S]*?<\/head>/, ""));
   for (const line of owned.filter((l) => l.length > 30)) {
