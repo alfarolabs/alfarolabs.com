@@ -13,6 +13,7 @@ export function Shot({ shot }: { shot: Shot }) {
         width={shot.width}
         height={shot.height}
         loading="lazy"
+        decoding="async"
       />
     </picture>
   );

@@ -2,14 +2,10 @@ import { createFileRoute } from "@tanstack/react-router";
 import { BookingLink } from "../components/BookingLink";
 import { Section } from "../components/Section";
 import { published } from "../content";
+import { pageHead } from "../lib/head";
 
 export const Route = createFileRoute("/services")({
-  head: () => ({
-    meta: [
-      { title: published.services.meta.title.toText() },
-      { name: "description", content: published.services.meta.description.toText() },
-    ],
-  }),
+  head: () => pageHead("/services", published.services.meta),
   component: Services,
 });
 
@@ -31,7 +27,7 @@ function Services() {
           <ul className="field-photos">
             {field.map((photo) => (
               <li key={photo.src}>
-                <img src={photo.src} alt={photo.alt.toText()} width={photo.width} height={photo.height} loading="lazy" />
+                <img src={photo.src} alt={photo.alt.toText()} width={photo.width} height={photo.height} loading="lazy" decoding="async" />
               </li>
             ))}
           </ul>

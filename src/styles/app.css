@@ -107,6 +107,10 @@ a {
   outline-offset: 3px;
 }
 
+main:focus {
+  outline: none;
+}
+
 /* Header: original wordmark and navigation over the hero. */
 
 .skip {
@@ -114,9 +118,12 @@ a {
   left: var(--gutter);
   top: -4rem;
   z-index: 3;
+  border-radius: 6px;
   background: var(--ink);
   color: var(--paper);
   padding: 0.6rem 1rem;
+  font-size: 0.95rem;
+  text-decoration: none;
 }
 
 .skip:focus {

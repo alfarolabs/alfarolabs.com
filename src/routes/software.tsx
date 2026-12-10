@@ -3,14 +3,10 @@ import { BookingLink } from "../components/BookingLink";
 import { Products } from "../components/Products";
 import { Section } from "../components/Section";
 import { published } from "../content";
+import { pageHead } from "../lib/head";
 
 export const Route = createFileRoute("/software")({
-  head: () => ({
-    meta: [
-      { title: published.software.meta.title.toText() },
-      { name: "description", content: published.software.meta.description.toText() },
-    ],
-  }),
+  head: () => pageHead("/software", published.software.meta),
   component: Software,
 });
 

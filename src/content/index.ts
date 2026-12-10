@@ -14,11 +14,25 @@ const patchlistShot = {
   height: 1000,
 } as const;
 
+export const siteOrigin = "https://alfarolabs.com";
+
 export function iconLinks() {
   return [
     { rel: "icon", sizes: "32x32", type: "image/png", href: "/brand/favicon-32.png" },
     { rel: "icon", type: "image/svg+xml", href: "/brand/favicon.svg" },
     { rel: "apple-touch-icon", href: "/brand/apple-touch-icon-180.png" },
+  ];
+}
+
+export function fontPreloadLinks() {
+  return [
+    {
+      rel: "preload",
+      as: "font",
+      type: "font/woff2",
+      href: "/fonts/geist-latin-wght-normal.woff2",
+      crossOrigin: "anonymous" as const,
+    },
   ];
 }
 
@@ -115,6 +129,10 @@ const lines = mintAll({
   showMetaTitle: "Show | Alfaro Labs",
   showBody: "Watch on the Alfaro Labs YouTube channel.",
   showLink: "Watch on YouTube",
+  notFoundMetaTitle: "Page not found | Alfaro Labs",
+  notFoundTitle: "Page not found",
+  notFoundBody: "That page does not exist on Alfaro Labs.",
+  notFoundLink: "Back to home",
 });
 
 const seen = new Set<string>();
@@ -206,6 +224,12 @@ export const published = {
     meta: { title: lines.showMetaTitle, description: lines.showBody },
     hero: { title: lines.navShow, lede: lines.showBody },
     link: { href: youtube, label: lines.showLink },
+  },
+  notFound: {
+    metaTitle: lines.notFoundMetaTitle,
+    title: lines.notFoundTitle,
+    body: lines.notFoundBody,
+    link: lines.notFoundLink,
   },
 };
 

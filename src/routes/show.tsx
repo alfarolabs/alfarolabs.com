@@ -1,13 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { published } from "../content";
+import { pageHead } from "../lib/head";
 
 export const Route = createFileRoute("/show")({
-  head: () => ({
-    meta: [
-      { title: published.show.meta.title.toText() },
-      { name: "description", content: published.show.meta.description.toText() },
-    ],
-  }),
+  head: () => pageHead("/show", published.show.meta),
   component: Show,
 });
 

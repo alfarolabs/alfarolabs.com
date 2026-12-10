@@ -97,6 +97,11 @@ for (const [file, route] of Object.entries(pageFiles)) {
   if (response && response.status !== 200) fail(`expected HTTP 200, got ${response.status}`);
   if (response && !response.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) fail("missing frame-ancestors 'none' CSP");
   if (response && response.headers.get("x-content-type-options") !== "nosniff") fail("missing X-Content-Type-Options: nosniff");
+  if (response && !response.headers.get("permissions-policy")?.includes("camera=()")) fail("missing Permissions-Policy header");
+  const expectedCanonical = route === "/" ? "https://alfarolabs.com/" : `https://alfarolabs.com${route}`;
+  if (!html.includes(`rel="canonical" href="${expectedCanonical}"`)) fail(`missing canonical link ${expectedCanonical}`);
+  if (!html.includes('property="og:title"') || !html.includes('property="og:description"')) fail("missing Open Graph metadata");
+  if (!html.includes('rel="preload" as="font" type="font/woff2" href="/fonts/geist-latin-wght-normal.woff2"')) fail("missing Geist Sans font preload");
   if (/Placeholder|\bTBD\b/.test(text)) fail("retired placeholder");
   if (/\bcommission\b|\bpricing\b|\$\d/i.test(text)) fail("commission or pricing copy");
   if (/\bfrontier\b|AI consulting|technology consulting|AI strategy/i.test(text)) fail("retired generic-AI framing");
@@ -243,10 +248,27 @@ if (origin) {
     if (response.headers.get("content-type")?.includes("text/html")) {
       failures.push(`${asset}: returned HTML instead of an asset`);
     }
+    if ((asset.startsWith("/assets/") || asset.startsWith("/fonts/")) && !response.headers.get("cache-control")?.includes("immutable")) {
+      failures.push(`${asset}: expected immutable Cache-Control header, got ${response.headers.get("cache-control")}`);
+    }
     await response.arrayBuffer();
+  }
+  for (const crawlPath of ["/robots.txt", "/sitemap.xml"]) {
+    const crawlRes = await get(crawlPath);
+    if (crawlRes.headers.get("content-type")?.includes("text/html")) {
+      failures.push(`${crawlPath}: returned HTML instead of ${crawlPath}`);
+    }
+    const crawlText = await crawlRes.text();
+    if (!crawlText.includes("https://alfarolabs.com/")) {
+      failures.push(`${crawlPath}: missing https://alfarolabs.com/ URL`);
+    }
   }
   const missing = await fetch(new URL("/__smoke_missing_route__", origin), { signal: AbortSignal.timeout(10_000) });
   if (missing.status !== 404) failures.push(`missing route: expected 404, got ${missing.status}`);
+  const missingHtml = await missing.text();
+  if (!missingHtml.includes("Page not found") || !missingHtml.includes("Back to home")) {
+    failures.push("missing route: expected styled 404 page with 'Page not found' and 'Back to home'");
+  }
   const guidance = await fetch(new URL("/AGENTS.md", origin), { redirect: "manual", signal: AbortSignal.timeout(10_000) });
   if (guidance.status !== 404) failures.push(`/AGENTS.md: expected 404 (agent guidance is not published), got ${guidance.status}`);
   // A leading double slash must never redirect off-site.

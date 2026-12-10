@@ -18,7 +18,18 @@ const preview = spawn(
 );
 let exited = false;
 preview.on("exit", () => { exited = true; });
-const stop = () => { if (!exited) process.kill(-preview.pid, "SIGTERM"); };
+const stop = () => {
+  if (exited) return;
+  try {
+    process.kill(-preview.pid, "SIGTERM");
+  } catch {}
+};
+for (const signal of ["SIGINT", "SIGTERM"]) {
+  process.on(signal, () => {
+    stop();
+    process.exit(128 + (signal === "SIGINT" ? 2 : 15));
+  });
+}
 
 let code = 1;
 try {
