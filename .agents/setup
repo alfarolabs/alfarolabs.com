@@ -45,7 +45,7 @@ cat >> "$guidance.tmp" <<'EOF'
 ## Alfaro Labs orb
 
 - Setup links the Node version in `.node-version` (and its bundled npm/npx) into `/usr/local/bin`. Run `node --version` if commands disagree with CI; rerun `.agents/setup` to repair.
-- Start the site with the `dev-server` project skill, not tmux or shell backgrounding. Amp supervises services across wake-ups and CLI updates.
+- Start the site with `.amp/skills/dev-server/ensure-dev-server.sh`, not tmux or shell backgrounding. Amp supervises services across wake-ups and CLI updates.
 - Use tmux session `dev` only for interactive REPLs or work you will attach to, with one window per task. Create it from the repository root with `tmux new-session -d -s dev -c "$PWD"` if missing; open a window with `tmux new-window -t dev -c "$PWD"`.
 - This is a public site: no database, test users, credentials, or application sign-in. Portal access still requires Amp access.
 - Save review screenshots and recordings in `.amp/in/artifacts/`, logs in `.amp/in/`. Do not print secrets or commit generated runtime state.

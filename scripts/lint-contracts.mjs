@@ -104,6 +104,11 @@ for (const m of cssNoComments.matchAll(/@keyframes\s+([A-Za-z0-9_-]+)\s*\{([\s\S
     fail(cssPath, `@keyframes ${m[1]} must animate from hidden toward visible, never end at opacity: 0`);
   }
 }
+for (const m of cssNoComments.matchAll(/scroll-margin-top\s*:\s*([^;]+);/g)) {
+  if (!m[1].includes("--header-h")) {
+    fail(cssPath, `scroll-margin-top (${m[1].trim()}) should account for var(--header-h)`);
+  }
+}
 
 // 3. Static asset & font license hygiene (public/)
 const fontFiles = readdirSync("public/fonts");

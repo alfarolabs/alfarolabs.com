@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { ownedLines, requiredLines } from "../src/content/index.ts";
+import { ownedLines, published, requiredLines } from "../src/content/index.ts";
 
 const { pages, everyPage, logos, oncePhrases } = requiredLines();
 const pageFiles = {
@@ -142,7 +142,16 @@ for (const [file, route] of Object.entries(pageFiles)) {
     if (!text.includes("where my work in technology meets live production.")) fail("missing technology-meets-live-production line");
   }
   if (route === "/services" && !text.includes("Alfaro Labs is my studio. I've spent close to two decades as a live-show audio tech, working with production companies big and small.")) fail("career line changed");
-  if (route === "/hardware" && !text.includes("I'm an official Gold Dealer for Violet Audio")) fail("missing dealer statement");
+  if (route === "/hardware") {
+    if (!text.includes("I'm an official Gold Dealer for Violet Audio")) fail("missing dealer statement");
+    if (published.hardware.dealers.length > 1) {
+      const desc = html.match(/<meta name="description" content="([^"]*)"/)?.[1] ?? "";
+      const named = published.hardware.dealers.filter((d) => desc.toLowerCase().includes(d.name.toText().toLowerCase()));
+      if (named.length > 0 && named.length < published.hardware.dealers.length) {
+        fail(`/hardware meta description names only ${named.map((d) => d.name.toText()).join(", ")} when multiple dealers exist`);
+      }
+    }
+  }
   if (route === "/software") {
     for (const line of [
       "The production OS for live sound. Patch the show once, export the network preset, and send your crew a link. They don't need an account.",

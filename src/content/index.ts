@@ -167,19 +167,39 @@ const products = [
   { name: lines.patchlistName, body: lines.patchlistBody, shot, link: { href: patchlist, label: lines.patchlistLink } },
 ] as const;
 
+export interface DealerPhoto {
+  readonly src: `/art/${string}`;
+  readonly alt: Line;
+  readonly width: number;
+  readonly height: number;
+}
+
+export interface DealerLineupItem extends DealerPhoto {
+  readonly name: Line;
+}
+
+export interface Dealer {
+  readonly name: Line;
+  readonly body: Line;
+  readonly link: { readonly href: ExternalHref; readonly label: Line };
+  readonly contact: Line;
+  readonly hero?: DealerPhoto;
+  readonly lineup?: readonly DealerLineupItem[];
+}
+
 // Product photos from violetaudio.com, used as Carlos is a Violet Audio Gold Dealer.
-const violetHero = { src: "/art/violet-dmix-128.webp", alt: lines.violetDmixAlt, width: 1686, height: 1128 } as const;
-const violetLineup = [
+const violetHero: DealerPhoto = { src: "/art/violet-dmix-128.webp", alt: lines.violetDmixAlt, width: 1686, height: 1128 };
+const violetLineup: readonly DealerLineupItem[] = [
   { name: lines.violetIo44Name, src: "/art/violet-io44.webp", alt: lines.violetIo44Alt, width: 1920, height: 1000 },
   { name: lines.violetDx16bName, src: "/art/violet-dx16b.webp", alt: lines.violetDx16bAlt, width: 1920, height: 1000 },
   { name: lines.violetDx08bName, src: "/art/violet-dx08b.webp", alt: lines.violetDx08bAlt, width: 1920, height: 1000 },
   { name: lines.violetAdp61Name, src: "/art/violet-adp61.webp", alt: lines.violetAdp61Alt, width: 1536, height: 1024 },
-] as const;
+];
 
 // Brands Carlos is an official dealer for. Add an entry per brand.
-const dealers = [
+const dealers: readonly Dealer[] = [
   { name: lines.violetName, body: lines.violetBody, link: { href: violet, label: lines.violetLink }, contact: lines.violetContact, hero: violetHero, lineup: violetLineup },
-] as const;
+];
 
 export const published = {
   name: lines.name,
