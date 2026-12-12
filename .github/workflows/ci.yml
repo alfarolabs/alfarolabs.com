@@ -8,10 +8,6 @@ on:
     paths-ignore:
       - "**/*.md"
       - "docs/**"
-  pull_request:
-    paths-ignore:
-      - "**/*.md"
-      - "docs/**"
   workflow_dispatch:
 
 permissions:
@@ -24,7 +20,8 @@ concurrency:
 
 jobs:
   typecheck:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: [self-hosted, alfarolabs-ci]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
@@ -51,7 +48,8 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
 
   build:
-    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && !github.event.deleted
+    runs-on: [self-hosted, alfarolabs-ci]
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
