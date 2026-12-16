@@ -8,9 +8,11 @@
     "typecheck": "tsc --noEmit",
     "lint:contracts": "node scripts/lint-contracts.mjs",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "smoke": "node scripts/smoke.mjs",
+    "smoke": "npm test && node scripts/smoke.mjs",
     "smoke:preview": "node scripts/preview-smoke.mjs",
-    "check": "npm run typecheck && npm run lint:contracts && npm run build && npm run smoke && npm run smoke:preview"
+    "check": "npm run typecheck && npm run lint:contracts && npm run build && npm run smoke && npm run smoke:preview",
+    "test": "node --test scripts/*.test.mjs",
+    "coverage": "node --test --experimental-test-coverage --test-coverage-include=scripts/smoke.mjs --test-coverage-include=scripts/preview-smoke.mjs scripts/smoke.mjs scripts/preview-smoke.mjs scripts/*.test.mjs"
   },
   "dependencies": {
     "@tanstack/react-router": "^1.171.0",
