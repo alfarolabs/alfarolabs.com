@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
-import { ownedLines, published, requiredLines } from "../src/content/index.ts";
+import { ownedLines, published, requiredLines, siteOrigin } from "../src/content/index.ts";
 
 const { pages, everyPage, logos, oncePhrases } = requiredLines();
 const pageFiles = {
@@ -44,11 +44,8 @@ const productLinks = {
 };
 
 const { values } = parseArgs({ options: { url: { type: "string" } } });
-const origin = values.url ? new URL(values.url) : null;
-if (origin && (
-  !/^https?:$/.test(origin.protocol) || origin.username || origin.password ||
-  origin.pathname !== "/" || origin.search || origin.hash
-)) {
+const origin = values.url === undefined ? null : URL.parse(values.url);
+if (values.url !== undefined && (!origin || !/^https?:\/\/[^/?#@\\\s]+\/?$/i.test(values.url))) {
   throw new Error("--url must be an HTTP(S) origin without credentials, path, query, or fragment");
 }
 
@@ -81,6 +78,15 @@ function readableText(html) {
 }
 
 const failures = [];
+function checkSecurityHeaders(path, { headers }) {
+  const fail = (why) => failures.push(`${path}: ${why}`);
+  if (!headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) fail("missing frame-ancestors 'none' CSP");
+  if (headers.get("x-content-type-options") !== "nosniff") fail("missing X-Content-Type-Options: nosniff");
+  if (!headers.get("permissions-policy")?.includes("camera=()")) fail("missing Permissions-Policy header");
+  if (headers.get("referrer-policy") !== "strict-origin-when-cross-origin") fail("missing Referrer-Policy");
+  if (headers.get("strict-transport-security") !== "max-age=31536000") fail("missing Strict-Transport-Security");
+}
+
 const found = [];
 const phraseCounts = Object.fromEntries(oncePhrases.map((p) => [p, 0]));
 const assets = new Set();
@@ -93,11 +99,9 @@ for (const [file, route] of Object.entries(pageFiles)) {
   const text = readableText(html);
   const fail = (why) => failures.push(`${file}: ${why}`);
 
+  if (response) checkSecurityHeaders(route, response);
   if (response && !response.headers.get("content-type")?.includes("text/html")) fail("not HTML");
   if (response && response.status !== 200) fail(`expected HTTP 200, got ${response.status}`);
-  if (response && !response.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) fail("missing frame-ancestors 'none' CSP");
-  if (response && response.headers.get("x-content-type-options") !== "nosniff") fail("missing X-Content-Type-Options: nosniff");
-  if (response && !response.headers.get("permissions-policy")?.includes("camera=()")) fail("missing Permissions-Policy header");
   const expectedCanonical = route === "/" ? "https://alfarolabs.com/" : `https://alfarolabs.com${route}`;
   if (!html.includes(`rel="canonical" href="${expectedCanonical}"`)) fail(`missing canonical link ${expectedCanonical}`);
   if (!html.includes('property="og:title"') || !html.includes('property="og:description"')) fail("missing Open Graph metadata");
@@ -213,8 +217,10 @@ for (const [phrase, count] of Object.entries(phraseCounts)) {
   if (count > 1) failures.push(`"${phrase}" appears ${count} times`);
 }
 
-for (const asset of [...assets].filter((path) => path.endsWith(".css"))) {
-  const css = origin ? await (await get(asset)).text() : await readFile(`dist/client${asset}`, "utf8");
+for (const asset of [...assets]) {
+  const { pathname } = new URL(asset, siteOrigin);
+  if (!pathname.endsWith(".css")) continue;
+  const css = origin ? await (await get(asset)).text() : await readFile(`dist/client${pathname}`, "utf8");
   if (/instrument[- ]serif|newsreader|jetbrains/i.test(css)) failures.push(`${asset}: retired font reference`);
   if (!/@media \(prefers-color-scheme: ?dark\)/.test(css)) failures.push(`${asset}: no dark theme`);
   if (/(?:upper|lower)-roman/.test(css)) failures.push(`${asset}: roman numeral counters`);
@@ -249,11 +255,12 @@ try {
 if (origin) {
   const redirects = { "/agents": "/services", "/about": "/services", "/manifesto": "/services", "/contact": "/services", "/violet-audio": "/hardware" };
   for (const [from, to] of Object.entries(redirects)) {
-    for (const path of [from, `${from}/`]) {
-      const response = await fetch(new URL(path, origin), { redirect: "manual", signal: AbortSignal.timeout(10_000) });
+    for (const [method, path] of [["GET", from], ["GET", `${from}/`], ["HEAD", `${from}?from=home`]]) {
+      const response = await fetch(new URL(path, origin), { method, redirect: "manual", signal: AbortSignal.timeout(10_000) });
+      checkSecurityHeaders(path, response);
       const location = response.headers.get("location");
-      if (response.status !== 301 || !location || new URL(location, origin).pathname !== to) {
-        failures.push(`${path}: expected 301 to ${to}, got ${response.status} to ${location}`);
+      if (response.status !== 301 || !location || URL.parse(location, response.url)?.href !== new URL(to, origin).href) {
+        failures.push(`${path}: expected 301 to ${to}, got ${response.status} (${method})`);
       }
     }
   }
@@ -281,7 +288,8 @@ if (origin) {
       failures.push(`${crawlPath}: missing https://alfarolabs.com/ URL`);
     }
   }
-  const missing = await fetch(new URL("/__smoke_missing_route__", origin), { signal: AbortSignal.timeout(10_000) });
+  const missing = await fetch(new URL("/__smoke_missing_route__", origin), { redirect: "manual", signal: AbortSignal.timeout(10_000) });
+  checkSecurityHeaders("missing route", missing);
   if (missing.status !== 404) failures.push(`missing route: expected 404, got ${missing.status}`);
   const missingHtml = await missing.text();
   if (!missingHtml.includes("Page not found") || !missingHtml.includes("Back to home")) {
@@ -319,5 +327,5 @@ if (failures.length > 0) {
   process.exit(1);
 }
 
-console.log(`smoke ok ${Object.keys(pageFiles).length} pages (${origin ? `HTTP 200, 10 permanent redirects, ${retiredBrandPaths.length + retiredArtPaths.length} retired file 404s, /favicon.ico 200, ${assets.size} assets, missing route 404, security headers, /AGENTS.md 404, same-site // redirect` : "static HTML, favicon.ico"})`);
+console.log(`smoke ok ${Object.keys(pageFiles).length} pages (${origin ? `HTTP 200, 15 permanent redirects (GET and HEAD), ${retiredBrandPaths.length + retiredArtPaths.length} retired file 404s, /favicon.ico 200, ${assets.size} assets, missing route 404, security headers, /AGENTS.md 404, same-site // redirect` : "static HTML, favicon.ico"})`);
 for (const line of found) console.log(`found: ${line}`);
