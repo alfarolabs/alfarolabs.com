@@ -34,6 +34,8 @@ const retiredArtPaths = [
   // Screenshots of Gearmind, which Carlos no longer works on.
   "/art/gearmind-project-light.webp",
   "/art/gearmind-project-dark.webp",
+  // Retired frontier framing artwork.
+  "/art/frontier.webp",
 ];
 
 const productLinks = {
@@ -86,6 +88,25 @@ const phraseCounts = Object.fromEntries(oncePhrases.map((p) => [p, 0]));
 const assets = new Set();
 const siteCounts = { "meets live production": 0, "with AI agents": 0 };
 
+function checkSecurityHeaders(response, label) {
+  const csp = response.headers.get("content-security-policy") ?? "";
+  if (!csp.includes("frame-ancestors 'none'") || !csp.includes("default-src 'self'") || !csp.includes("script-src 'none'")) {
+    failures.push(`${label}: incomplete CSP (${csp || "missing"})`);
+  }
+  if (!response.headers.get("strict-transport-security")?.includes("max-age=31536000")) {
+    failures.push(`${label}: missing Strict-Transport-Security`);
+  }
+  if (response.headers.get("x-content-type-options") !== "nosniff") {
+    failures.push(`${label}: missing X-Content-Type-Options: nosniff`);
+  }
+  if (response.headers.get("referrer-policy") !== "strict-origin-when-cross-origin") {
+    failures.push(`${label}: missing Referrer-Policy`);
+  }
+  if (!response.headers.get("permissions-policy")?.includes("camera=()")) {
+    failures.push(`${label}: missing Permissions-Policy header`);
+  }
+}
+
 for (const [file, route] of Object.entries(pageFiles)) {
   const required = pages[route];
   const response = origin ? await get(route) : null;
@@ -95,9 +116,11 @@ for (const [file, route] of Object.entries(pageFiles)) {
 
   if (response && !response.headers.get("content-type")?.includes("text/html")) fail("not HTML");
   if (response && response.status !== 200) fail(`expected HTTP 200, got ${response.status}`);
-  if (response && !response.headers.get("content-security-policy")?.includes("frame-ancestors 'none'")) fail("missing frame-ancestors 'none' CSP");
-  if (response && response.headers.get("x-content-type-options") !== "nosniff") fail("missing X-Content-Type-Options: nosniff");
-  if (response && !response.headers.get("permissions-policy")?.includes("camera=()")) fail("missing Permissions-Policy header");
+  if (response) checkSecurityHeaders(response, file);
+  if (/<script\b/i.test(html)) fail("unexpected <script> tag in static production HTML");
+  if (/rel="modulepreload"/i.test(html)) fail("unexpected JS modulepreload in static production HTML");
+  if (!html.includes('name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"')) fail("missing light theme-color meta");
+  if (!html.includes('name="theme-color" content="#000000" media="(prefers-color-scheme: dark)"')) fail("missing dark theme-color meta");
   const expectedCanonical = route === "/" ? "https://alfarolabs.com/" : `https://alfarolabs.com${route}`;
   if (!html.includes(`rel="canonical" href="${expectedCanonical}"`)) fail(`missing canonical link ${expectedCanonical}`);
   if (!html.includes('property="og:title"') || !html.includes('property="og:description"')) fail("missing Open Graph metadata");
@@ -161,8 +184,11 @@ for (const [file, route] of Object.entries(pageFiles)) {
     }
   }
   if (route === "/" && !html.includes('src="/art/violet-dmix-128.webp"')) fail("missing hardware photo on Home");
+  if (route === "/hardware" && /<link\b[^>]*rel="preload"[^>]*violet-dmix-128/i.test(html)) {
+    fail("below-the-fold hardware hero image must not be preloaded in <head>");
+  }
   if (route === "/" || route === "/software") {
-    if (!/srcset="\/art\/patchlist-project-home-dark\.webp" media="\(prefers-color-scheme: dark\)"/i.test(html) || !html.includes('src="/art/patchlist-project-home-light.webp"')) fail("missing light and dark Patchlist screenshots");
+    if (!/<source\b[^>]*srcset="[^"]*\/art\/patchlist-project-home-dark\.webp[^"]*"[^>]*media="\(prefers-color-scheme: dark\)"/i.test(html) || !html.includes('src="/art/patchlist-project-home-light.webp"')) fail("missing light and dark Patchlist screenshots");
   }
   if (route === "/show") {
     const main = html.match(/<main\b[^>]*>[\s\S]*?<\/main>/)?.[0] ?? "";
@@ -175,8 +201,14 @@ for (const [file, route] of Object.entries(pageFiles)) {
   if (!html.includes('rel="apple-touch-icon" href="/brand/apple-touch-icon-180.png"')) fail("missing Apple touch icon");
   if (!html.includes('src="/brand/alfaro-labs-logo.svg"')) fail("missing original logo");
   if (/\/brand\/(?:icon-on-black|icon-black|wordmark-white|wordmark-black)\.svg/.test(html)) fail("retired slanted logo");
-  for (const match of html.matchAll(/(?:src|srcset|href)="(\/[^"\s]+\.(?:js|css|svg|png|webp|woff2)(?:\?[^"\s]*)?)"/gi)) {
+  for (const match of html.matchAll(/(?:src|href)="(\/[^"\s]+\.(?:js|css|svg|png|webp|woff2)(?:\?[^"\s]*)?)"/gi)) {
     if (!match[1].startsWith("//")) assets.add(match[1]);
+  }
+  for (const match of html.matchAll(/srcset="([^"]+)"/gi)) {
+    for (const candidate of match[1].split(",")) {
+      const url = candidate.trim().split(/\s+/)[0];
+      if (url && url.startsWith("/") && !url.startsWith("//")) assets.add(url);
+    }
   }
   for (const line of [...required, ...everyPage]) {
     if (text.includes(line)) found.push(`${file} ${line}`);
@@ -255,6 +287,7 @@ if (origin) {
       if (response.status !== 301 || !location || new URL(location, origin).pathname !== to) {
         failures.push(`${path}: expected 301 to ${to}, got ${response.status} to ${location}`);
       }
+      checkSecurityHeaders(response, path);
     }
   }
   for (const path of [...retiredBrandPaths, ...retiredArtPaths]) {
@@ -266,8 +299,12 @@ if (origin) {
     if (response.headers.get("content-type")?.includes("text/html")) {
       failures.push(`${asset}: returned HTML instead of an asset`);
     }
-    if ((asset.startsWith("/assets/") || asset.startsWith("/fonts/")) && !response.headers.get("cache-control")?.includes("immutable")) {
-      failures.push(`${asset}: expected immutable Cache-Control header, got ${response.headers.get("cache-control")}`);
+    const cacheControl = response.headers.get("cache-control") ?? "";
+    if ((asset.startsWith("/assets/") || asset.startsWith("/fonts/")) && !cacheControl.includes("immutable")) {
+      failures.push(`${asset}: expected immutable Cache-Control header, got ${cacheControl}`);
+    }
+    if ((asset.startsWith("/art/") || asset.startsWith("/brand/")) && !cacheControl.includes("max-age=86400")) {
+      failures.push(`${asset}: expected max-age=86400 Cache-Control header, got ${cacheControl}`);
     }
     await response.arrayBuffer();
   }
@@ -283,6 +320,10 @@ if (origin) {
   }
   const missing = await fetch(new URL("/__smoke_missing_route__", origin), { signal: AbortSignal.timeout(10_000) });
   if (missing.status !== 404) failures.push(`missing route: expected 404, got ${missing.status}`);
+  checkSecurityHeaders(missing, "/__smoke_missing_route__");
+  if (!missing.headers.get("cache-control")?.includes("max-age=60")) {
+    failures.push(`missing route: expected Cache-Control max-age=60, got ${missing.headers.get("cache-control")}`);
+  }
   const missingHtml = await missing.text();
   if (!missingHtml.includes("Page not found") || !missingHtml.includes("Back to home")) {
     failures.push("missing route: expected styled 404 page with 'Page not found' and 'Back to home'");

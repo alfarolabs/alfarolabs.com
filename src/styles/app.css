@@ -417,11 +417,10 @@ main:focus {
   color: var(--ink);
 }
 
-/* Motion. Every keyframe animates from a hidden state toward the resting style. */
+/* Motion. Subtle rise without hiding above-the-fold hero copy at opacity: 0. */
 
 @keyframes rise {
   from {
-    opacity: 0;
     transform: translateY(8px);
   }
 }

@@ -7,9 +7,15 @@ export function logoSrc(): LogoSrc {
   return logoPath;
 }
 
+const fullShotSizes = "(min-width: 768px) 748px, calc(100vw - 2.5rem)";
+const lineupSizes = "(min-width: 768px) 366px, calc(100vw - 2.5rem)";
+
 const patchlistShot = {
   light: "/art/patchlist-project-home-light.webp",
+  lightSrcSet: "/art/patchlist-project-home-light-800w.webp 800w, /art/patchlist-project-home-light.webp 1600w",
   dark: "/art/patchlist-project-home-dark.webp",
+  darkSrcSet: "/art/patchlist-project-home-dark-800w.webp 800w, /art/patchlist-project-home-dark.webp 1600w",
+  sizes: fullShotSizes,
   width: 1600,
   height: 1000,
 } as const;
@@ -169,6 +175,8 @@ const products = [
 
 export interface DealerPhoto {
   readonly src: `/art/${string}`;
+  readonly srcSet: string;
+  readonly sizes: string;
   readonly alt: Line;
   readonly width: number;
   readonly height: number;
@@ -188,12 +196,19 @@ export interface Dealer {
 }
 
 // Product photos from violetaudio.com, used as Carlos is a Violet Audio Gold Dealer.
-const violetHero: DealerPhoto = { src: "/art/violet-dmix-128.webp", alt: lines.violetDmixAlt, width: 1686, height: 1128 };
+const violetHero: DealerPhoto = {
+  src: "/art/violet-dmix-128.webp",
+  srcSet: "/art/violet-dmix-128-400w.webp 400w, /art/violet-dmix-128-800w.webp 800w, /art/violet-dmix-128-1500w.webp 1500w",
+  sizes: fullShotSizes,
+  alt: lines.violetDmixAlt,
+  width: 1686,
+  height: 1128,
+};
 const violetLineup: readonly DealerLineupItem[] = [
-  { name: lines.violetIo44Name, src: "/art/violet-io44.webp", alt: lines.violetIo44Alt, width: 1920, height: 1000 },
-  { name: lines.violetDx16bName, src: "/art/violet-dx16b.webp", alt: lines.violetDx16bAlt, width: 1920, height: 1000 },
-  { name: lines.violetDx08bName, src: "/art/violet-dx08b.webp", alt: lines.violetDx08bAlt, width: 1920, height: 1000 },
-  { name: lines.violetAdp61Name, src: "/art/violet-adp61.webp", alt: lines.violetAdp61Alt, width: 1536, height: 1024 },
+  { name: lines.violetIo44Name, src: "/art/violet-io44.webp", srcSet: "/art/violet-io44-400w.webp 400w, /art/violet-io44-800w.webp 800w", sizes: lineupSizes, alt: lines.violetIo44Alt, width: 1920, height: 1000 },
+  { name: lines.violetDx16bName, src: "/art/violet-dx16b.webp", srcSet: "/art/violet-dx16b-400w.webp 400w, /art/violet-dx16b-800w.webp 800w", sizes: lineupSizes, alt: lines.violetDx16bAlt, width: 1920, height: 1000 },
+  { name: lines.violetDx08bName, src: "/art/violet-dx08b.webp", srcSet: "/art/violet-dx08b-400w.webp 400w, /art/violet-dx08b-800w.webp 800w", sizes: lineupSizes, alt: lines.violetDx08bAlt, width: 1920, height: 1000 },
+  { name: lines.violetAdp61Name, src: "/art/violet-adp61.webp", srcSet: "/art/violet-adp61-400w.webp 400w, /art/violet-adp61-800w.webp 800w", sizes: lineupSizes, alt: lines.violetAdp61Alt, width: 1536, height: 1024 },
 ];
 
 // Brands Carlos is an official dealer for. Add an entry per brand.

@@ -31,7 +31,7 @@ function Home() {
             <p>{row.body.toText()}</p>
             {"shot" in row ? <Shot shot={row.shot} /> : null}
             {"photo" in row ? (
-              <img className="product-hero" src={row.photo.src} alt={row.photo.alt.toText()} width={row.photo.width} height={row.photo.height} loading="lazy" decoding="async" />
+              <img className="product-hero" src={row.photo.src} srcSet={row.photo.srcSet} sizes={row.photo.sizes} alt={row.photo.alt.toText()} width={row.photo.width} height={row.photo.height} loading="lazy" decoding="async" />
             ) : null}
           </Section>
         ))}

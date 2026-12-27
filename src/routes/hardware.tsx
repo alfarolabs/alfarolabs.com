@@ -27,14 +27,14 @@ function Hardware() {
               <li><a className="text-link" href={emailHref()}>{dealer.contact.toText()}</a></li>
             </ul>
             {dealer.hero ? (
-              <img className="product-hero" src={dealer.hero.src} alt={dealer.hero.alt.toText()} width={dealer.hero.width} height={dealer.hero.height} fetchPriority="high" />
+              <img className="product-hero" src={dealer.hero.src} srcSet={dealer.hero.srcSet} sizes={dealer.hero.sizes} alt={dealer.hero.alt.toText()} width={dealer.hero.width} height={dealer.hero.height} loading="lazy" decoding="async" />
             ) : null}
             {dealer.lineup && dealer.lineup.length > 0 ? (
               <ul className="lineup">
                 {dealer.lineup.map((product) => (
                   <li key={product.src}>
                     <figure>
-                      <img className="shot" src={product.src} alt={product.alt.toText()} width={product.width} height={product.height} loading="lazy" decoding="async" />
+                      <img className="shot" src={product.src} srcSet={product.srcSet} sizes={product.sizes} alt={product.alt.toText()} width={product.width} height={product.height} loading="lazy" decoding="async" />
                       <figcaption>{product.name.toText()}</figcaption>
                     </figure>
                   </li>
